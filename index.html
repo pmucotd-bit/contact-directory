@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Contact Directory</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    select { margin: 10px 0; padding: 5px; }
+    table { border-collapse: collapse; width: 100%; margin-top: 15px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+  </style>
+</head>
+<body>
+  <h2>Contact Directory</h2>
+
+  <label>District: </label>
+  <select id="district"></select>
+
+  <label>Block: </label>
+  <select id="block"></select>
+
+  <table id="contactTable">
+    <thead>
+      <tr>
+        <th>Full Name</th>
+        <th>Role</th>
+        <th>Phone</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <!-- PapaParse library to read CSV -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <script>
+    let contacts = [];
+    let districtSelect = document.getElementById("district");
+    let blockSelect = document.getElementById("block");
+    let tbody = document.querySelector("#contactTable tbody");
+
+    // Load data from Google Sheet (published as CSV) OR local contacts.csv
+    Papa.parse("https://docs.google.com/spreadsheets/d/e/2PACX-1vSxQciYZ1JH2qanEioruYvwrSOWA3AoBuP0QnDPdFcLYdm4jHzxypXhtfNjkY9sP2KwY5X7kAGX8XV4/pub?gid=0&single=true&output=csv", {   // Replace with your Google Sheet CSV link if needed
+      download: true,
+      header: true,
+      complete: function(results) {
+        contacts = results.data;
+        loadDistricts();
+      }
+    });
+
+    function loadDistricts() {
+      let districts = [...new Set(contacts.map(c => c["Name of the District"]))];
+      districtSelect.innerHTML = "<option value=''>--Select--</option>" +
+        districts.map(d => `<option value="${d}">${d}</option>`).join("");
+    }
+
+    districtSelect.addEventListener("change", function() {
+      let blocks = [...new Set(contacts
+        .filter(c => c["Name of the District"] === this.value)
+        .map(c => c["Name of the Block"]))];
+      blockSelect.innerHTML = "<option value=''>--Select--</option>" +
+        blocks.map(b => `<option value="${b}">${b}</option>`).join("");
+      tbody.innerHTML = "";
+    });
+
+    blockSelect.addEventListener("change", function() {
+      let filtered = contacts.filter(c =>
+        c["Name of the District"] === districtSelect.value &&
+        c["Name of the Block"] === this.value
+      );
+      tbody.innerHTML = filtered.map(c =>
+        `<tr>
+          <td>${c["Full Name of the Person"]}</td>
+          <td>${c.Role}</td>
+          <td>${c.Phone}</td>
+        </tr>`
+      ).join("");
+    });
+  </script>
+</body>
+</html>
